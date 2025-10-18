@@ -1,0 +1,412 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Student Information System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+        <small class="text-muted">Welcome, {{ user.get_full_name|default:user.username }}</small>
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <span class="badge bg-primary fs-6">{{ user.get_role_display }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Notifications -->
+{% if recent_notifications %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <h6><i class="bi bi-bell me-2"></i>Recent Notifications</h6>
+            <ul class="mb-0">
+                {% for notification in recent_notifications %}
+                    <li>{{ notification.message }}</li>
+                {% endfor %}
+            </ul>
+            <a href="{% url 'accounts:notifications' %}" class="alert-link">View all notifications</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Student Dashboard -->
+{% if user.is_student %}
+<div class="row">
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Enrolled Courses</h5>
+                        <h2 class="mb-0">{{ enrollments.count }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-book fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'courses:course_enrollment' %}" class="text-white text-decoration-none">
+                    <small>View Courses <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Current GPA</h5>
+                        <h2 class="mb-0">
+                            {% if current_gpa %}
+                                {{ current_gpa.cumulative_gpa|floatformat:2 }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-award fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'grades:gpa_report' %}" class="text-white text-decoration-none">
+                    <small>View GPA Report <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Attendance</h5>
+                        <h2 class="mb-0">
+                            {% if attendance_summaries %}
+                                {{ attendance_summaries.0.attendance_percentage|floatformat:1 }}%
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-calendar-check fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'attendance:attendance_summary' %}" class="text-white text-decoration-none">
+                    <small>View Attendance <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Student ID</h5>
+                        <h6 class="mb-0">{{ student.roll_number }}</h6>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-person-badge fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'students:student_profile' %}" class="text-white text-decoration-none">
+                    <small>View Profile <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Enrollments -->
+{% if enrollments %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-book me-2"></i>Current Enrollments</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Credits</th>
+                                <th>Status</th>
+                                <th>Grade</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for enrollment in enrollments %}
+                            <tr>
+                                <td>{{ enrollment.course.course_code }}</td>
+                                <td>{{ enrollment.course.course_name }}</td>
+                                <td>{{ enrollment.course.credits }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ enrollment.get_status_display }}</span>
+                                </td>
+                                <td>
+                                    {% if enrollment.final_grade %}
+                                        <span class="badge bg-primary">{{ enrollment.final_grade }}</span>
+                                    {% else %}
+                                        <span class="text-muted">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Faculty Dashboard -->
+{% if user.is_faculty %}
+<div class="row">
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Assigned Courses</h5>
+                        <h2 class="mb-0">{{ assigned_courses.count }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-book fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'courses:course_list' %}" class="text-white text-decoration-none">
+                    <small>View Courses <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Department</h5>
+                        <h6 class="mb-0">{{ faculty.department.name }}</h6>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-building fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Faculty ID</h5>
+                        <h6 class="mb-0">{{ faculty.employee_id }}</h6>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-person-badge fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assigned Courses -->
+{% if assigned_courses %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-book me-2"></i>Assigned Courses</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Role</th>
+                                <th>Semester</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for course_faculty in assigned_courses %}
+                            <tr>
+                                <td>{{ course_faculty.course.course_code }}</td>
+                                <td>{{ course_faculty.course.course_name }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ course_faculty.get_role_display }}</span>
+                                </td>
+                                <td>{{ course_faculty.course.semester }}</td>
+                                <td>
+                                    <a href="{% url 'attendance:mark_attendance' %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-check-square"></i> Attendance
+                                    </a>
+                                    <a href="{% url 'grades:enter_grades' %}" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-pencil-square"></i> Grades
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Admin Dashboard -->
+{% if user.is_admin_staff or user.is_system_admin %}
+<div class="row">
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Total Students</h5>
+                        <h2 class="mb-0">{{ total_students }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-people fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'students:student_list' %}" class="text-white text-decoration-none">
+                    <small>View Students <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Total Faculty</h5>
+                        <h2 class="mb-0">{{ total_faculty }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-person-badge fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'students:faculty_list' %}" class="text-white text-decoration-none">
+                    <small>View Faculty <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">Total Courses</h5>
+                        <h2 class="mb-0">{{ total_courses }}</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-book fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'courses:course_list' %}" class="text-white text-decoration-none">
+                    <small>View Courses <i class="bi bi-arrow-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title">System</h5>
+                        <h6 class="mb-0">Admin Panel</h6>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="bi bi-gear fs-1"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="/admin/" target="_blank" class="text-white text-decoration-none">
+                    <small>Open Admin <i class="bi bi-box-arrow-up-right"></i></small>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Audit Logs -->
+{% if recent_audit_logs %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history me-2"></i>Recent System Activity</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_audit_logs %}
+                            <tr>
+                                <td>{{ log.user.username }}</td>
+                                <td>{{ log.action }}</td>
+                                <td>{{ log.timestamp|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
